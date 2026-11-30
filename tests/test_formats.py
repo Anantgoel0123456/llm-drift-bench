@@ -210,3 +210,9 @@ def test_raw_uri_control_characters_fail() -> None:
     for value in ('https://host/a\x00b', 'https://host/\x7f', 'https://host/\n'):
         assert not validate_format_value(value, "uri")[0]
     assert validate_format_value('https://host/a%20b', "uri")[0]
+
+
+def test_uri_percent_escapes_require_two_hex_digits() -> None:
+    for value in ('https://a/%', 'https://a/%0', 'https://a/%GG'):
+        assert not validate_format_value(value, "uri")[0]
+    assert validate_format_value('https://a/%c3%a9', "uri")[0]

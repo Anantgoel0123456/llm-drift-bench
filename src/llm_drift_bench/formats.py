@@ -127,6 +127,8 @@ def validate_format_value(value: Any, fmt: FormatKind) -> tuple[bool, str | None
             return False, "URI must not contain control characters."
         if any(ch.isspace() for ch in text):
             return False, "URI must not contain whitespace."
+        if re.search(r"%(?![0-9A-Fa-f]{2})", text):
+            return False, "Invalid percent escape in URI."
         try:
             parsed = urllib.parse.urlparse(text)
             # Accessing port validates its syntax and range in urllib.
