@@ -13,7 +13,7 @@ from llm_drift_bench._matching import index_records, require_same_ids
 from llm_drift_bench._report_views import markdown_cell
 from llm_drift_bench.models import ModelSample
 
-_TAIL_BUCKET = "\x00<other>"
+_Distribution = dict[str | None, float]
 _LOGPROB_EPS = 1e-6
 
 
@@ -30,13 +30,13 @@ def _as_valid_logprob(value: Any) -> float | None:
 
 def _parse_token_distributions(
     sample: ModelSample,
-) -> tuple[list[float], list[dict[str, float]]] | None:
+) -> tuple[list[float], list[_Distribution]] | None:
     """Extract chosen-token logprobs and top-k (+ tail) probability distributions."""
     raw = sample.metadata.get("logprobs")
     if not isinstance(raw, list) or not raw:
         return None
     chosen_logprobs: list[float] = []
-    distributions: list[dict[str, float]] = []
+    distributions: list[_Distribution] = []
 
     for item in raw:
         if not isinstance(item, dict):
@@ -47,7 +47,7 @@ def _parse_token_distributions(
             continue
 
         chosen_logprobs.append(lp)
-        probs: dict[str, float] = {token: math.exp(lp)}
+        probs: _Distribution = {token: math.exp(lp)}
         raw_top = item.get("top_logprobs")
         if isinstance(raw_top, list):
             for cand in raw_top:
@@ -66,7 +66,7 @@ def _parse_token_distributions(
         else:
             tail = 1.0 - mass
             if tail > 1e-12:
-                probs[_TAIL_BUCKET] = tail
+                probs[None] = tail
         distributions.append(probs)
 
     if not chosen_logprobs:
@@ -74,22 +74,22 @@ def _parse_token_distributions(
     return chosen_logprobs, distributions
 
 
-def _shannon_entropy_bits(dist: dict[str, float]) -> float:
+def _shannon_entropy_bits(dist: _Distribution) -> float:
     return max(0.0, -sum(p * math.log2(p) for p in dist.values() if p > 0.0))
 
 
-def _jsd_bits(dist_a: dict[str, float], dist_b: dict[str, float]) -> float:
+def _jsd_bits(dist_a: _Distribution, dist_b: _Distribution) -> float:
     """Base-2 Jensen-Shannon divergence bounded in [0.0, 1.0]."""
     kl_a = 0.0
     kl_b = 0.0
     for tok in set(dist_a) | set(dist_b):
         p = dist_a.get(tok, 0.0)
         q = dist_b.get(tok, 0.0)
-        m = 0.5 * (p + q)
+        total = p + q
         if p > 0.0:
-            kl_a += p * math.log2(p / m)
+            kl_a += p * math.log2(2.0 * p / total)
         if q > 0.0:
-            kl_b += q * math.log2(q / m)
+            kl_b += q * math.log2(2.0 * q / total)
     return max(0.0, min(1.0, 0.5 * (kl_a + kl_b)))
 
 

@@ -296,3 +296,21 @@ def test_logprobs_markdown_html_and_cli(
     )
     assert "## Logprobs" in cli_md_out.read_text(encoding="utf-8")
     capsys.readouterr()
+
+
+def test_smallest_nonzero_probability_can_be_compared() -> None:
+    def sample(token, lp):
+        return ModelSample(prompt_id="p", output="",
+                           metadata={"logprobs": [{"token": token, "logprob": lp}]})
+
+    summary = analyze_logprobs_drift([sample("unlikely", -744.5)], [sample("certain", 0)])
+    assert summary.max_top_k_jsd == pytest.approx(1.0)
+
+
+def test_literal_tail_bucket_token_keeps_its_probability_mass() -> None:
+    sample = ModelSample(prompt_id="p", output="", metadata={
+        "logprobs": [{"token": "\x00<other>", "logprob": math.log(0.5)}],
+    })
+    summary = analyze_logprobs_drift([sample], [sample])
+    assert summary.mean_baseline_entropy_bits == pytest.approx(1.0)
+    assert summary.max_top_k_jsd == 0
