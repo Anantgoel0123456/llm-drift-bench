@@ -309,3 +309,18 @@ def test_export_format_sarif_report_and_cli(
     cli_doc = json.loads(capsys.readouterr().out)
     assert cli_doc["version"] == "2.1.0" and cli_doc["runs"][0]["results"][0]["ruleId"] == "FMT001"
 
+
+
+def test_fingerprints_keep_identifier_boundaries_and_accept_json_strings() -> None:
+    import hashlib
+
+    from llm_drift_bench.sarif import _partial_fingerprint
+
+    ordinary = hashlib.sha256(b"rule\0prompt\0baseline\0candidate").hexdigest()[:32]
+    assert _partial_fingerprint("rule", "prompt", "baseline", "candidate") == ordinary
+    left = _partial_fingerprint("rule", "prompt\0x", "base", "cand")
+    right = _partial_fingerprint("rule", "prompt", "x\0base", "cand")
+    assert left != right
+    lone = _partial_fingerprint("rule", "\ud800", "base", "cand")
+    assert len(lone) == 32
+    assert lone != _partial_fingerprint("rule", "\ufffd", "base", "cand")

@@ -48,7 +48,13 @@ _SARIF_RULES: list[dict[str, Any]] = [
 
 
 def _partial_fingerprint(rule_id: str, subject: str, baseline: str, candidate: str) -> str:
-    payload = f"{rule_id}\0{subject}\0{baseline}\0{candidate}".encode()
+    fields = (rule_id, subject, baseline, candidate)
+    encoded = [field.encode("utf-8", errors="surrogatepass") for field in fields]
+    if any(b"\0" in field for field in encoded):
+        # A prefix outside UTF-8 distinguishes this encoding from existing fingerprints.
+        payload = b"\xff" + b"".join(len(field).to_bytes(8, "big") + field for field in encoded)
+    else:
+        payload = b"\0".join(encoded)
     return hashlib.sha256(payload).hexdigest()[:32]
 
 
