@@ -124,3 +124,22 @@ complete reports without thresholds retain unknown thresholds. Legacy evaluator
 reports remain readable in JSON, Rich, and Markdown; HTML requires an engine
 report. The engine does not store throughput or latency means, so its renderers
 do not display them.
+
+
+## Checking dates, emails and URLs in captures
+
+Use `check-formats` to check the values present at a field path. For example,
+in PowerShell, quote the rule so the shell passes it through as written:
+
+```powershell
+python -m llm_drift_bench check-formats -i capture.jsonl --rule '$.contact=email'
+```
+
+The email check accepts simple addresses such as `ops+alerts@example.com`.
+The URI check accepts absolute HTTP and HTTPS URLs and checks the host, port
+and percent escapes without making a network request. A timestamp may omit
+its offset. If it includes one, the offset minutes must be between 00 and 59.
+
+Read the checked-value count alongside the verdict. A capture with no matching
+paths can pass with zero values checked. Use a schema with `required` when
+an absent field should fail the benchmark.
