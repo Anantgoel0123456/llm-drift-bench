@@ -120,9 +120,12 @@ def validate_format_value(value: Any, fmt: FormatKind) -> tuple[bool, str | None
     if fmt == "email":
         if len(text) > 254 or ".." in text or not _EMAIL_RE.fullmatch(text):
             return False, "Expected valid email address (local@domain.tld)."
-        local, _ = text.rsplit("@", 1)
+        local, domain = text.rsplit("@", 1)
         if local.startswith(".") or local.endswith(".") or len(local) > 64:
             return False, "Invalid email local part."
+        for label in domain.split("."):
+            if len(label) > 63 or label.startswith("-") or label.endswith("-"):
+                return False, "Invalid label in email domain."
         return True, None
 
     if fmt == "uri":
