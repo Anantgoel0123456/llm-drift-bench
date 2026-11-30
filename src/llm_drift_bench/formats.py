@@ -125,7 +125,10 @@ def validate_format_value(value: Any, fmt: FormatKind) -> tuple[bool, str | None
     if fmt == "uri":
         if any(ch.isspace() for ch in text):
             return False, "URI must not contain whitespace."
-        parsed = urllib.parse.urlparse(text)
+        try:
+            parsed = urllib.parse.urlparse(text)
+        except ValueError:
+            return False, "Invalid URI authority."
         if parsed.scheme not in ("http", "https") or not parsed.netloc:
             return False, "Expected absolute http:// or https:// URI with host."
         return True, None

@@ -192,3 +192,9 @@ def test_format_markdown_csv_and_cli(
     )
     cli_rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out)))
     assert len(cli_rows) == 1 and cli_rows[0]["expected_format"] == "email"
+
+
+def test_malformed_brackets_are_field_failures() -> None:
+    for value in ('https://[::1', 'https://[bogus]/'):
+        assert not validate_format_value(value, "uri")[0]
+    assert validate_format_value('https://[::1]/', "uri")[0]
