@@ -233,3 +233,21 @@ def test_cost_exporters_and_cli(
     assert "COMPLETE" in cli_html.read_text(encoding="utf-8")
 
 
+
+
+@pytest.mark.parametrize("baseline_tokens", [1, 100_000])
+def test_sub_microdollar_growth_is_measured_before_display_rounding(baseline_tokens) -> None:
+    pricing = ModelPricing(0.1)
+    baseline = ModelSample(prompt_id="p", output="", tokens_generated=baseline_tokens)
+    candidate = ModelSample(prompt_id="p", output="", tokens_generated=baseline_tokens + 1)
+    result = estimate_cost_drift([baseline], [candidate],
+                                 baseline_pricing=pricing, candidate_pricing=pricing)
+    expected = 100 / baseline_tokens
+    assert result.cost_delta_pct == result.token_delta_pct == expected
+    assert result.cost_delta_usd == pytest.approx(0.0000001)
+    passed, reason = check_cost_budget(result, max_cost_increase_pct=0)
+    assert not passed
+    if baseline_tokens == 100_000:
+        assert "+0.001%" in reason
+    assert not check_cost_budget(result, max_token_increase_pct=0)[0]
+    assert check_cost_budget(result, max_cost_increase_pct=expected)[0]

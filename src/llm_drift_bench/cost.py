@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
+from decimal import Decimal
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -88,24 +89,15 @@ def estimate_cost_drift(
     b_toks = sum(s.tokens_generated for s in baseline_samples if s.tokens_generated is not None)
     c_toks = sum(s.tokens_generated for s in candidate_samples if s.tokens_generated is not None)
     tok_delta = c_toks - b_toks
-    tok_pct = round((tok_delta / b_toks) * 100.0, 2) if b_toks > 0 else None
+    tok_pct = tok_delta * 100 / b_toks if b_toks else None
 
-    b_cost = (
-        round((b_toks / 1_000_000.0) * baseline_pricing.output_per_million_usd, 6)
-        if baseline_pricing is not None
-        else None
-    )
-    c_cost = (
-        round((c_toks / 1_000_000.0) * candidate_pricing.output_per_million_usd, 6)
-        if candidate_pricing is not None
-        else None
-    )
-    cost_delta = round(c_cost - b_cost, 6) if (b_cost is not None and c_cost is not None) else None
-    cost_pct = (
-        round(((c_cost - b_cost) / b_cost) * 100.0, 2)
-        if (b_cost is not None and c_cost is not None and b_cost > 0)
-        else None
-    )
+    # Token prices are decimal USD rates. Keep precision through the budget calculation.
+    b_cost = (Decimal(str(baseline_pricing.output_per_million_usd)) * b_toks / 1_000_000
+              if baseline_pricing is not None else None)
+    c_cost = (Decimal(str(candidate_pricing.output_per_million_usd)) * c_toks / 1_000_000
+              if candidate_pricing is not None else None)
+    cost_delta = c_cost - b_cost if b_cost is not None and c_cost is not None else None
+    cost_pct = float(cost_delta * 100 / b_cost) if cost_delta is not None and b_cost else None
     return CostComparison(
         total_samples=len(base_map),
         complete=True,
@@ -113,11 +105,16 @@ def estimate_cost_drift(
         candidate_tokens=c_toks,
         token_delta=tok_delta,
         token_delta_pct=tok_pct,
-        baseline_output_cost_usd=b_cost,
-        candidate_output_cost_usd=c_cost,
-        cost_delta_usd=cost_delta,
+        baseline_output_cost_usd=float(b_cost) if b_cost is not None else None,
+        candidate_output_cost_usd=float(c_cost) if c_cost is not None else None,
+        cost_delta_usd=float(cost_delta) if cost_delta is not None else None,
         cost_delta_pct=cost_pct,
     )
+
+
+def _budget_percent(value: float) -> str:
+    displayed = f"{value:+.2f}"
+    return displayed if float(displayed) == value else f"{value:+}"
 
 
 def check_cost_budget(
@@ -150,7 +147,7 @@ def check_cost_budget(
             failures.append("Token percentage delta unavailable (baseline tokens = 0).")
         elif comparison.token_delta_pct > max_token_increase_pct:
             failures.append(
-                f"Output tokens increased by {comparison.token_delta_pct:+.2f}% "
+                f"Output tokens increased by {_budget_percent(comparison.token_delta_pct)}% "
                 f"(limit +{max_token_increase_pct:.2f}%)."
             )
     if max_cost_increase_pct is not None:
@@ -160,7 +157,7 @@ def check_cost_budget(
             )
         elif comparison.cost_delta_pct > max_cost_increase_pct:
             failures.append(
-                f"Output cost increased by {comparison.cost_delta_pct:+.2f}% "
+                f"Output cost increased by {_budget_percent(comparison.cost_delta_pct)}% "
                 f"(limit +{max_cost_increase_pct:.2f}%)."
             )
     if failures:
