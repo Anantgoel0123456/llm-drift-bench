@@ -16,13 +16,14 @@ changing a gate. A model that agrees with a baseline can still be wrong.
 
 ## RAG answer regression
 
-Keep a fixed question set and export each pipeline's final answer as `output`.
-Use stable question IDs across runs. Compare responses after changing the model,
-prompt, retriever, or document corpus, ideally changing one factor at a time.
+Keep the questions and their IDs fixed. To test a retriever change, hold the
+generator, prompt and document corpus steady. Save each final answer as
+`output` and compare the captures. If a question drifts, look at the passages
+retrieved in each run. Did the evidence change, or did the generator give a
+different answer from the same passages?
 
-This detects output changes. It does not evaluate retrieval relevance,
-faithfulness to documents, or citation correctness. Those need reference data
-and task-specific evaluation. A useful paraphrase may trigger lexical drift.
+Use the report to pick questions for review. Checking a citation still requires
+opening its source, and a paraphrase can have a low text similarity score.
 
 ## Agent final outputs and tool arguments
 
@@ -51,10 +52,18 @@ results use `report.to_json()`. Preserve the original captures separately and
 review them for sensitive content before sharing. Do not equate absent timing
 data with good latency.
 
-## Local report viewer
+## Open a report in a browser
 
-Use `report -i report.json --format html -o report.html` to view an engine report
-in a browser. This is a standalone offline document, not a monitoring service.
+From the repo root, render the saved failing example and open it in PowerShell:
+
+```powershell
+python -m llm_drift_bench report -i examples/expected-drift.json --format html -o drift.html
+Invoke-Item -LiteralPath .\drift.html
+```
+
+Use the JSON file written by your own `run -o` to view another comparison.
+The HTML opens offline. Rendering an existing report succeeds even when the
+benchmark verdict inside it is `FAILED`.
 
 ## Multi-turn conversation trajectory drift
 

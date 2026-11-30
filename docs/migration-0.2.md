@@ -16,7 +16,11 @@ This guide describes the changes in 0.2.0. Installing 0.1.0 does not provide the
 | Saved reports | Per-prompt scores and summaries must be mutually consistent | Regenerate hand-edited or merged report files |
 | Opik extra | `llm-drift-bench[opik]` requires `opik>=1.10.24,<3` | Upgrade the SDK |
 
-Use `--no-fail-on-drift` for informational runs. Reports still record failure.
+When migrating a CI job, try one known passing capture and one known failing
+capture with `run`. The second should write its report and exit 1. A missing
+capture should exit 2. An informational job can use `--no-fail-on-drift` to
+keep the failed report and continue. Input errors still need attention.
+
 Keep raw captures and record the benchmark version alongside results. A scoring
 change does not prove that the underlying model improved.
 

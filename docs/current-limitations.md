@@ -19,12 +19,18 @@ without converting them to floats. These metrics are not exact financial arithme
 
 ## Output contract
 
-A captured `output` (or `response`) must be a JSON string. Objects, arrays, numbers,
-booleans and `null` are rejected, never converted to Python text, because converting
-would change what the text metrics compare and could turn `null` into the string
-`None`. If your logger stores parsed JSON, call `json.dumps` on it before capture.
-Exact text metrics depend on the serialization you choose (spacing, key order), so
-use the same serializer for baseline and candidate.
+Store each response exactly as the runner returned it. A JSONL record for a
+model that answered `{"total":100}` looks like this:
+
+```json
+{"prompt_id":"invoice-01","output":"{\"total\":100}"}
+```
+
+The outer quotes make `output` a string. Passing an object, array, number,
+boolean or null directly in `output` or `response` raises an input error.
+If your logger kept only the parsed value, serialize it with `json.dumps`
+on both sides. You can still compare field values, but the original spacing
+and key order may already have been lost.
 
 Duplicate object keys are rejected wherever JSON is parsed: dataset files, saved
 reports, and every output-extraction mode. The JSON Schema `integer` type accepts

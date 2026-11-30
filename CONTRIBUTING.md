@@ -20,14 +20,16 @@ python -m venv .venv
 On Linux/macOS use `.venv/bin/python`. No activation is required.
 Run pytest, not only unittest: some regression tests are pytest functions.
 
-## A useful pull request
+## What to include in a pull request
 
-- Explain the concrete trigger and the behavior before and after your change.
-- Include a small regression test for a bug or feature.
-- Keep runtime dependencies justified and Python 3.10 compatibility intact.
-- Preserve missing measurements rather than guessing replacements.
-- Update documentation and the unreleased changelog for user-visible changes.
-- Use separate commits for independent changes, with descriptive messages.
+For a bug, include the smallest capture that shows the problem, the command
+you ran, and what you expected. For example, a CSV export fix can use a single
+prompt ID containing a line break. Read the exported file back in the test and
+check that the ID survives intact.
+
+For changes to scores or thresholds, show a before-and-after result on the
+same inputs. Explain how missing measurements behave. Update the unreleased
+changelog if an existing user's result or command will change.
 
 Good first contributions include clearer input-error messages, documentation
 reproductions, and narrow loader edge cases. Schema semantics and scoring changes

@@ -1,8 +1,9 @@
 # Offline read-before-edit checks
 
-Available in the Python API and the `check-tools` CLI command (not in published
-0.1.0). This complements output comparison: matching final text does not establish that
-an agent followed a required workflow. No live tracing is provided.
+Suppose an agent must read a 45,000-character guide before it edits a file.
+The trace below records one successful read covering characters 0 through 999,
+then an edit. With a complete trace, that is enough evidence to fail the check.
+The final answer alone could look fine in either case.
 
 ```python
 from llm_drift_bench import ToolEvent, check_read_before_edit

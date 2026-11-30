@@ -1,6 +1,13 @@
-# Reproducible Offline Examples
+# Offline examples
 
-Handwritten demonstration fixtures for trying every core `llm-drift-bench` workflow offline without API keys, GPUs, or network calls. No timings or token counts are invented.
+Start with `baseline.jsonl` and `candidate-drift.jsonl`. Open them side by side:
+the invoice total changes from 100 to 180, and the support ticket changes from
+`{"priority":"high"}` to `{}`. Both candidate responses parse as JSON. Only the
+ticket fails its schema, so the report shows 50% conformity and flags both
+prompts for drift. The captures omit timings, which is why P95 reads `n/a`.
+
+These files are handwritten. Use `expected-drift.json` if you just want to try a
+report format without running the comparison first.
 
 ## Files in this directory
 

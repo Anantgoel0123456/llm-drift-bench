@@ -1,8 +1,12 @@
-# Offline Quantization Drift Case Study (FP16 -> Q8 -> Q4)
+# Walk through an FP16, Q8 and Q4 comparison
 
-This walkthrough demonstrates an end-to-end, reproducible offline migration check comparing a reference baseline (`ref-fp16`) against two quantized candidates (`cand-q8` and `cand-q4`) across two traffic routes (`billing` extraction and `support` classification).
+The six prompts cover billing and support. In one billing example, both candidates
+return a subtotal and tax, but the Q4 fixture leaves tax out of the total.
+The steps below show how to find that change even though the response parses as JSON.
 
-> **Scope & Honesty Note:** The fixtures in [`examples/case-study/`](../examples/case-study/) are **sanitized synthetic reference captures** crafted to reproduce real-world quantization failure modes deterministically in CI without external API keys or model weights. They do not represent benchmark claims about any specific third-party model vendor or hardware setup.
+The model labels, outputs and timings are fixtures written for this walkthrough.
+To measure your own quantization, replace all three captures with runs of the
+same prompts and record the model revisions and inference settings alongside them.
 
 ## Scenario
 

@@ -2,9 +2,10 @@
 
 # llm-drift-bench
 
-**Catch silent regressions before you swap, update, or quantize your LLM.**
+**Compare two runs of the same prompts before you switch models.**
 
-Lightweight, deterministic CLI and Python library for offline LLM drift detection, JSON Schema conformity, multi-candidate ranking, statistical significance testing, and agent tool-trace auditing.
+Did the new model drop a field, change an invoice total, or take longer to answer?
+Give the CLI your two saved captures. It matches the prompt IDs and shows which responses changed.
 
 [![PyPI](https://img.shields.io/pypi/v/llm-drift-bench?color=blue)](https://pypi.org/project/llm-drift-bench/)
 [![CI](https://github.com/Anantgoel0123456/llm-drift-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/Anantgoel0123456/llm-drift-bench/actions/workflows/ci.yml)
@@ -70,39 +71,29 @@ flowchart LR
 
 ## Quickstart
 
-Requires **Python 3.10+**. Install the latest published release from PyPI or install this checkout in editable mode:
+The examples below use the files in this checkout. From the repository root, install with Python 3.10 or later. In PowerShell:
 
-```bash
-# Option A: Install from PyPI
-pip install llm-drift-bench
-
-# Option B: Install from source
-git clone https://github.com/Anantgoel0123456/llm-drift-bench.git
-cd llm-drift-bench
+```powershell
 python -m venv .venv
-.venv/bin/python -m pip install -e .        # Windows PowerShell: .\.venv\Scripts\python.exe -m pip install -e .
+$python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $python -m pip install -e .
 ```
 
-Run the bundled offline demo (exit `0` on pass, exit `1` on drift):
+Run the same two prompts against the passing and failing captures:
 
-```bash
-# 1. Passing comparison (exit 0)
-python -m llm_drift_bench run \
-  -b examples/baseline.jsonl \
-  -c examples/candidate-pass.jsonl \
-  -s examples/extraction-suite.json
-
-# 2. Catch a regression and save the report (exit 1)
-python -m llm_drift_bench run \
-  -b examples/baseline.jsonl \
-  -c examples/candidate-drift.jsonl \
-  -s examples/extraction-suite.json \
-  -o drift-report.json
-
-# 3. Explain exactly why it failed & inspect exact field-level diffs (exit 0)
-python -m llm_drift_bench diagnose -i drift-report.json
-python -m llm_drift_bench diff -b examples/baseline.jsonl -c examples/candidate-drift.jsonl --only-changed
+```powershell
+& $python -m llm_drift_bench run -b examples/baseline.jsonl -c examples/candidate-pass.jsonl -s examples/extraction-suite.json
+& $python -m llm_drift_bench run -b examples/baseline.jsonl -c examples/candidate-drift.jsonl -s examples/extraction-suite.json -o drift-report.json
+$LASTEXITCODE
+& $python -m llm_drift_bench diagnose -i drift-report.json --limit 2
 ```
+
+The first run exits 0. The second exits 1 and still writes the report. Look for
+`ticket-01` in the diagnosis: its response is valid JSON, but the required
+`priority` field is missing.
+
+On Linux or macOS use `.venv/bin/python` in place of `& $python`. For your own
+captures, you can install the published CLI with `python -m pip install llm-drift-bench`.
 
 <details>
 <summary><strong>Preview actual terminal output (failing run + diagnose)</strong></summary>
