@@ -228,3 +228,9 @@ def test_email_domain_labels() -> None:
     for label in ("-ops", "ops-", "a" * 64):
         assert not validate_format_value(f"a@{label}.com", "email")[0]
     assert validate_format_value("a@ops-team.example", "email")[0]
+
+
+def test_datetime_offset_minutes_do_not_roll_over() -> None:
+    for value in ('2026-01-01T12:00:00+01:60', '2026-01-01T12:00:00-00:99'):
+        assert not validate_format_value(value, "date-time")[0]
+    assert validate_format_value('2026-01-01T12:00:00+05:45', "date-time")[0]
