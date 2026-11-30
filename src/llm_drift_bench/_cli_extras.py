@@ -2071,13 +2071,19 @@ def _handle_check_formats(
     protect_inputs(args.output, args.input)
     from llm_drift_bench.engine import load_model_samples
     from llm_drift_bench.formats import (
+        FormatKind,
         check_field_formats,
         format_check_report_markdown,
         format_check_report_text,
         parse_format_rule_spec,
     )
 
-    rules = dict(parse_format_rule_spec(raw) for raw in args.rule)
+    rules: dict[str, FormatKind] = {}
+    for raw in args.rule:
+        path, fmt = parse_format_rule_spec(raw)
+        if path in rules and rules[path] != fmt:
+            raise ValueError(f"Conflicting format rules for {path!r}.")
+        rules[path] = fmt
     samples = load_model_samples(args.input)
     report = check_field_formats(samples, rules, allow_null=args.allow_null)
     if args.format == "json":

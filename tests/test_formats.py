@@ -234,3 +234,11 @@ def test_datetime_offset_minutes_do_not_roll_over() -> None:
     for value in ('2026-01-01T12:00:00+01:60', '2026-01-01T12:00:00-00:99'):
         assert not validate_format_value(value, "date-time")[0]
     assert validate_format_value('2026-01-01T12:00:00+05:45', "date-time")[0]
+
+
+def test_cli_rejects_conflicting_rules_before_opening_capture(capsys) -> None:
+    from llm_drift_bench.cli import main
+
+    args = ["check-formats", "-i", "absent.jsonl", "--rule", "$.x=date", "--rule", "$.x=ipv4"]
+    assert main(args) == 2
+    assert "Conflicting format rules" in capsys.readouterr().err
