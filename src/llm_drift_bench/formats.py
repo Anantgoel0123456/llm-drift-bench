@@ -168,7 +168,7 @@ def parse_format_rule_spec(raw: str) -> tuple[str, FormatKind]:
     """Parse a CLI rule 'JSONPATH=FORMAT' (e.g. '$.email=email' or '$.items[*].date=date')."""
     if "=" not in raw:
         raise ValueError(f"Format rule must use 'JSONPATH=FORMAT' syntax: {raw!r}.")
-    path, fmt = raw.split("=", 1)
+    path, fmt = raw.rsplit("=", 1)
     path = path.strip()
     fmt_clean = fmt.strip().lower()
     if not path.startswith("$"):

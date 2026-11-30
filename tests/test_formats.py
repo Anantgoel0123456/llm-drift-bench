@@ -242,3 +242,10 @@ def test_cli_rejects_conflicting_rules_before_opening_capture(capsys) -> None:
     args = ["check-formats", "-i", "absent.jsonl", "--rule", "$.x=date", "--rule", "$.x=ipv4"]
     assert main(args) == 2
     assert "Conflicting format rules" in capsys.readouterr().err
+
+
+def test_rule_path_can_contain_equals() -> None:
+    path, kind = parse_format_rule_spec('$["due=date"]=date')
+    sample = ModelSample("p", '{"due=date":"invalid"}')
+    report = check_field_formats([sample], {path: kind})
+    assert report.failed_values == 1 and report.issues[0].path == '$["due=date"]'
