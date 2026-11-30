@@ -198,3 +198,9 @@ def test_malformed_brackets_are_field_failures() -> None:
     for value in ('https://[::1', 'https://[bogus]/'):
         assert not validate_format_value(value, "uri")[0]
     assert validate_format_value('https://[::1]/', "uri")[0]
+
+
+def test_http_authority_requires_host_and_valid_port() -> None:
+    for value in ('https://:443', 'http://u@', 'http://a:99999', 'http://a:bad'):
+        assert not validate_format_value(value, "uri")[0]
+    assert validate_format_value('https://u@a:443/x', "uri")[0]
