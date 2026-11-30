@@ -216,3 +216,9 @@ def test_uri_percent_escapes_require_two_hex_digits() -> None:
     for value in ('https://a/%', 'https://a/%0', 'https://a/%GG'):
         assert not validate_format_value(value, "uri")[0]
     assert validate_format_value('https://a/%c3%a9', "uri")[0]
+
+
+def test_email_local_part_boundaries() -> None:
+    for local in (".ops", "ops.", "a" * 65):
+        assert not validate_format_value(local + "@example.com", "email")[0]
+    assert validate_format_value("a" * 64 + "@example.com", "email")[0]
