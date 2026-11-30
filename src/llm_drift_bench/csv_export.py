@@ -37,6 +37,14 @@ CSV_COLUMNS = (
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
+class _CsvBuffer(io.StringIO):
+    def write(self, row: str) -> int:
+        # csv.writer quotes both CR and LF with its default CRLF dialect.
+        # Retain the exporter's LF record separator without changing field data.
+        super().write(row.removesuffix("\r\n") + "\n")
+        return len(row)
+
+
 def _fmt_opt(value: float | None, digits: int = 4) -> str:
     return "" if value is None else f"{value:.{digits}f}"
 
@@ -59,8 +67,8 @@ def export_csv_report(
     spreadsheet formula triggers (=, +, -, @, tab, CR) are prefixed with a leading
     apostrophe so Excel/Sheets cannot execute them as formulas.
     """
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
+    buffer = _CsvBuffer()
+    writer = csv.writer(buffer)
     writer.writerow(CSV_COLUMNS)
     for row in report.results:
         issues_str = "; ".join(
@@ -89,7 +97,7 @@ def export_csv_report(
     if output_path is not None:
         target = Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(serialized, encoding="utf-8")
+        target.write_text(serialized, encoding="utf-8", newline="")
     return serialized
 
 
@@ -118,8 +126,8 @@ def export_conversation_csv_report(
     """Export per-turn multi-turn conversation drift metrics as RFC-4180 CSV."""
     if not isinstance(report, ConversationDriftReport):
         raise ValueError("Conversation CSV export requires a ConversationDriftReport.")
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
+    buffer = _CsvBuffer()
+    writer = csv.writer(buffer)
     writer.writerow(CONVERSATION_CSV_COLUMNS)
     for conv in sorted(report.conversations, key=lambda item: item.conversation_id):
         safe_cid = _safe_csv_text(conv.conversation_id, sanitize=sanitize_formulas)
@@ -163,7 +171,7 @@ def export_conversation_csv_report(
     if output_path is not None:
         target = Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(serialized, encoding="utf-8")
+        target.write_text(serialized, encoding="utf-8", newline="")
     return serialized
 
 
@@ -186,8 +194,8 @@ def export_embedding_csv_report(
     """Export per-prompt semantic embedding similarity metrics as RFC-4180 CSV."""
     if not isinstance(report, EmbeddingDriftReport):
         raise ValueError("Embedding CSV export requires an EmbeddingDriftReport.")
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
+    buffer = _CsvBuffer()
+    writer = csv.writer(buffer)
     writer.writerow(EMBEDDING_CSV_COLUMNS)
     safe_model = _safe_csv_text(report.model, sanitize=sanitize_formulas)
     passed_str = "true" if report.passed else "false"
@@ -204,7 +212,7 @@ def export_embedding_csv_report(
     if output_path is not None:
         target = Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(serialized, encoding="utf-8")
+        target.write_text(serialized, encoding="utf-8", newline="")
     return serialized
 
 
@@ -284,8 +292,8 @@ def export_distribution_csv_report(
         raise ValueError(
             "Distribution CSV export requires a DistributionReport or SegmentedDistributionReport."
         )
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
+    buffer = _CsvBuffer()
+    writer = csv.writer(buffer)
     writer.writerow(DISTRIBUTION_CSV_COLUMNS)
     if isinstance(report, SegmentedDistributionReport):
         _write_dist_rows(
@@ -301,7 +309,7 @@ def export_distribution_csv_report(
     if output_path is not None:
         target = Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(serialized, encoding="utf-8")
+        target.write_text(serialized, encoding="utf-8", newline="")
     return serialized
 
 
@@ -323,8 +331,8 @@ def export_format_csv_report(
     """Export semantic field format check issues as RFC-4180 CSV."""
     if not isinstance(report, FormatReport):
         raise ValueError("Format CSV export requires a FormatReport.")
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
+    buffer = _CsvBuffer()
+    writer = csv.writer(buffer)
     writer.writerow(FORMAT_CSV_COLUMNS)
     for issue in report.issues:
         writer.writerow([
@@ -338,7 +346,7 @@ def export_format_csv_report(
     if output_path is not None:
         target = Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(serialized, encoding="utf-8")
+        target.write_text(serialized, encoding="utf-8", newline="")
     return serialized
 
 
@@ -359,8 +367,8 @@ def export_quality_csv_report(
     """Export quality regression findings as RFC-4180 CSV."""
     if not isinstance(report, QualityReport):
         raise ValueError("Quality CSV export requires a QualityReport.")
-    buffer = io.StringIO()
-    writer = csv.writer(buffer, lineterminator="\n")
+    buffer = _CsvBuffer()
+    writer = csv.writer(buffer)
     writer.writerow(QUALITY_CSV_COLUMNS)
     for finding in report.findings:
         writer.writerow([
@@ -373,5 +381,5 @@ def export_quality_csv_report(
     if output_path is not None:
         target = Path(output_path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(serialized, encoding="utf-8")
+        target.write_text(serialized, encoding="utf-8", newline="")
     return serialized

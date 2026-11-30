@@ -329,3 +329,28 @@ def test_export_quality_csv_report_and_cli(
     cli_rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out)))
     assert len(cli_rows) == 1 and cli_rows[0]["check"] == "refusal_flip"
 
+
+
+@pytest.mark.parametrize("prompt_id", ["first\rsecond", "first\r\nsecond", "first\nsecond"])
+def test_csv_preserves_line_breaks_inside_identifiers(prompt_id, tmp_path) -> None:
+    sample = ModelSample(prompt_id=prompt_id, output="same")
+    report = DriftBenchmarkEngine().evaluate([sample], [sample])
+    path = tmp_path / "result.csv"
+    text = export_csv_report(report, output_path=path)
+    for source in (text, path.read_bytes().decode("utf-8")):
+        row, = csv.DictReader(io.StringIO(source, newline=""))
+        assert row["prompt_id"] == prompt_id
+
+
+def test_cli_csv_file_preserves_embedded_lf(tmp_path) -> None:
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    import json
+
+    report = json.loads((examples / "expected-pass.json").read_bytes())
+    report["candidate_model"] = "multi\nline"
+    source = tmp_path / "report.json"
+    source.write_text(json.dumps(report), encoding="utf-8")
+    target = tmp_path / "metrics.csv"
+    assert main(["report", "-i", str(source), "--format", "csv", "-o", str(target)]) == 0
+    with target.open(encoding="utf-8", newline="") as stream:
+        assert next(csv.DictReader(stream))["candidate_model"] == "multi\nline"

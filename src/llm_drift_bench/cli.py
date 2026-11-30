@@ -1083,7 +1083,7 @@ def _atomic_write_text(target: Path, content: str) -> None:
     with NamedTemporaryFile(dir=target.parent, delete=False) as stream:
         temporary = Path(stream.name)
     try:
-        temporary.write_text(content, encoding="utf-8")
+        temporary.write_text(content, encoding="utf-8", newline="")
         os.replace(temporary, target)
     finally:
         temporary.unlink(missing_ok=True)
