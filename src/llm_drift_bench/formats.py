@@ -123,6 +123,8 @@ def validate_format_value(value: Any, fmt: FormatKind) -> tuple[bool, str | None
         return True, None
 
     if fmt == "uri":
+        if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+            return False, "URI must not contain control characters."
         if any(ch.isspace() for ch in text):
             return False, "URI must not contain whitespace."
         try:

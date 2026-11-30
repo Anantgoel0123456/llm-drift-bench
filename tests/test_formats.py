@@ -204,3 +204,9 @@ def test_http_authority_requires_host_and_valid_port() -> None:
     for value in ('https://:443', 'http://u@', 'http://a:99999', 'http://a:bad'):
         assert not validate_format_value(value, "uri")[0]
     assert validate_format_value('https://u@a:443/x', "uri")[0]
+
+
+def test_raw_uri_control_characters_fail() -> None:
+    for value in ('https://host/a\x00b', 'https://host/\x7f', 'https://host/\n'):
+        assert not validate_format_value(value, "uri")[0]
+    assert validate_format_value('https://host/a%20b', "uri")[0]
