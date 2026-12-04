@@ -195,9 +195,24 @@ def test_format_markdown_csv_and_cli(
 
 
 def test_malformed_brackets_are_field_failures() -> None:
-    for value in ('https://[::1', 'https://[bogus]/'):
+    for value in (
+        "https://[::1",
+        "https://[bogus]/",
+        "https://[127.0.0.1]/",
+        "https://a[::1]/",
+        "https://u[x]@example.com/",
+        "https://[[::1]]/",
+        "https://[::1]extra/",
+        "https://[vZ.bad]/",
+        "not-a-uri",
+    ):
         assert not validate_format_value(value, "uri")[0]
-    assert validate_format_value('https://[::1]/', "uri")[0]
+    for valid_uri in (
+        "https://[::1]/",
+        "https://[::1]:8443#frag",
+        "https://[v1.fe80]/",
+    ):
+        assert validate_format_value(valid_uri, "uri")[0]
 
 
 def test_http_authority_requires_host_and_valid_port() -> None:

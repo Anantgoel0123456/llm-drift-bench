@@ -44,6 +44,38 @@ _UUID_RE = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
 )
 _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
+_IPVFUTURE_RE = re.compile(r"^v[0-9A-Fa-f]+\.[A-Za-z0-9\-._~!$&'()*+,;=:]+$")
+
+
+def _has_valid_uri_authority_brackets(text: str) -> bool:
+    """Validate RFC 3986 bracketed authority hosts uniformly across Python 3.10+."""
+    sep = text.find("://")
+    if sep == -1:
+        return True
+    rest = text[sep + 3 :]
+    for delim in ("/", "?", "#"):
+        idx = rest.find(delim)
+        if idx != -1:
+            rest = rest[:idx]
+    if "[" not in rest and "]" not in rest:
+        return True
+    userinfo, _, hostport = rest.rpartition("@")
+    if "[" in userinfo or "]" in userinfo:
+        return False
+    if not hostport.startswith("[") or "]" not in hostport:
+        return False
+    inner, _, suffix = hostport[1:].partition("]")
+    if "[" in inner or "[" in suffix or "]" in suffix:
+        return False
+    if suffix and not suffix.startswith(":"):
+        return False
+    if inner.startswith("v"):
+        return _IPVFUTURE_RE.fullmatch(inner) is not None
+    try:
+        ipaddress.IPv6Address(inner)
+    except ValueError:
+        return False
+    return True
 
 
 @dataclass(frozen=True)
@@ -136,6 +168,8 @@ def validate_format_value(value: Any, fmt: FormatKind) -> tuple[bool, str | None
             return False, "URI must not contain whitespace."
         if re.search(r"%(?![0-9A-Fa-f]{2})", text):
             return False, "Invalid percent escape in URI."
+        if not _has_valid_uri_authority_brackets(text):
+            return False, "Invalid URI authority or port."
         try:
             parsed = urllib.parse.urlparse(text)
             # Accessing port validates its syntax and range in urllib.
